@@ -1,0 +1,262 @@
+﻿# ============================================================
+# 99-negative.http — Full negative / edge-case test suite
+# Covers every service. All requests go through gateway (8000).
+# Expected status codes are in the comment before each request.
+# ============================================================
+
+@gateway = http://localhost:8000
+
+# ── 1. AUTH SERVICE ───────────────────────────────────────────
+
+### 400 — missing required fields
+POST {{gateway}}/api/auth/register
+Content-Type: application/json
+
+{ "username": "", "email": "bad", "password": "x" }
+
+###
+
+### 400 — role=ADMIN not allowed on register
+POST {{gateway}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "hacker",
+  "email": "hacker@test.com",
+  "password": "Hacker@1234",
+  "role": "ADMIN"
+}
+
+###
+
+### 409 — duplicate username
+POST {{gateway}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "creator1",
+  "email": "dup@test.com",
+  "password": "Creator@123",
+  "role": "CREATOR"
+}
+
+###
+
+### 401 — wrong password
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "creator1", "password": "WRONG_PASS" }
+
+###
+
+### 401 — login non-existent user
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "nobody", "password": "Nobody@1234" }
+
+###
+
+### 401 — invalid refresh token
+POST {{gateway}}/api/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "this.is.not.a.valid.token" }
+
+###
+
+### 401 — GET /me without token
+GET {{gateway}}/api/auth/me
+
+###
+
+### 401 — GET /me with expired/forged token
+GET {{gateway}}/api/auth/me
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.FAKESIG
+
+###
+
+# ── 2. GATEWAY FILTERS ────────────────────────────────────────
+
+### 429 — rate limit (send 61 rapid requests in real test; single shot shown)
+# To test: run this request block 61 times quickly
+GET {{gateway}}/api/assets
+Authorization: Bearer invalid
+
+###
+
+### 404 — internal path blocked by gateway InternalBlockFilter
+GET {{gateway}}/internal/assets/1
+
+###
+
+### 503 — circuit breaker fallback (stop asset-catalog-service first, then call)
+# GET {{gateway}}/api/assets
+# Authorization: Bearer <valid_token>
+
+###
+
+# ── 3. ASSET SERVICE ──────────────────────────────────────────
+
+# (Get a valid creator token first)
+### Expected: 200
+# @name loginCreator
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+{ "username": "creator1", "password": "Creator@123" }
+
+###
+
+### Expected: 200
+# @name loginBuyer
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+{ "username": "buyer1", "password": "Buyer@1234" }
+
+###
+
+### 403 — BUYER cannot create asset
+POST {{gateway}}/api/assets
+Authorization: Bearer {{loginBuyer.response.body.token}}
+Content-Type: application/json
+
+{ "title": "T", "type": "IMAGE", "category": "C", "price": 0, "fileName": "f.jpg" }
+
+###
+
+### 400 — missing required field (no fileName)
+POST {{gateway}}/api/assets
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{ "title": "T", "type": "IMAGE", "category": "C", "price": 0 }
+
+###
+
+### 400 — negative price
+POST {{gateway}}/api/assets
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{ "title": "T", "type": "IMAGE", "category": "C", "price": -1.00, "fileName": "f.jpg" }
+
+###
+
+### 404 — asset not found
+GET {{gateway}}/api/assets/999999
+Authorization: Bearer {{loginCreator.response.body.token}}
+
+###
+
+### 403 — buyer tries to update an asset (not owner)
+PUT {{gateway}}/api/assets/1
+Authorization: Bearer {{loginBuyer.response.body.token}}
+Content-Type: application/json
+
+{ "price": 0.01 }
+
+###
+
+### 403 — creator tries to delete someone else's asset
+PUT {{gateway}}/api/assets/999999
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{ "title": "Hack" }
+
+###
+
+# ── 4. RIGHTS SERVICE ─────────────────────────────────────────
+
+### 403 — BUYER cannot define rights
+POST {{gateway}}/api/rights
+Authorization: Bearer {{loginBuyer.response.body.token}}
+Content-Type: application/json
+
+{ "assetId": 1, "licenseType": "PERSONAL", "price": 1.00, "validityDays": 30, "maxDownloads": 1 }
+
+###
+
+### 404 — rights for non-existent asset (Feign call fails)
+POST {{gateway}}/api/rights
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{ "assetId": 999999, "licenseType": "PERSONAL", "price": 1.00, "validityDays": 30, "maxDownloads": 1 }
+
+###
+
+### 400 — validityDays = 0 (validation error)
+POST {{gateway}}/api/rights
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{ "assetId": 1, "licenseType": "PERSONAL", "price": 1.00, "validityDays": 0, "maxDownloads": 1 }
+
+###
+
+### 403 — BUYER cannot access /api/licenses/my (wrong role check)
+# Actually BUYER *can* — test that CREATOR cannot
+GET {{gateway}}/api/licenses/my
+Authorization: Bearer {{loginCreator.response.body.token}}
+
+###
+
+# ── 5. ORDER SERVICE ──────────────────────────────────────────
+
+### 403 — CREATOR cannot place order
+POST {{gateway}}/api/orders
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{ "assetId": 1, "rightsTermsId": 1, "amount": 9.99 }
+
+###
+
+### 403 — BUYER cannot view all orders (ADMIN only)
+GET {{gateway}}/api/orders
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### 404 — confirm non-existent order
+POST {{gateway}}/api/orders/999999/confirm
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### 400 — negative amount
+POST {{gateway}}/api/orders
+Authorization: Bearer {{loginBuyer.response.body.token}}
+Content-Type: application/json
+
+{ "assetId": 1, "rightsTermsId": 1, "amount": -5.00 }
+
+###
+
+# ── 6. DELIVERY SERVICE ───────────────────────────────────────
+
+### 403 — CREATOR cannot generate download link
+GET {{gateway}}/api/delivery/1/link
+Authorization: Bearer {{loginCreator.response.body.token}}
+
+###
+
+### 403 — license not found or does not belong to buyer
+GET {{gateway}}/api/delivery/999999/link
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### 401 — download with tampered token
+GET {{gateway}}/api/delivery/download?token=tampered.signature.here
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### 401 — download with no token
+GET {{gateway}}/api/delivery/download
+
+###
+

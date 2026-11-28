@@ -1,0 +1,172 @@
+﻿# ============================================================
+# 04-orders.http — Order Service tests
+# Run top-to-bottom. Creates asset + rights first, then orders.
+# ============================================================
+
+@gateway = http://localhost:8000
+
+# ── Step 1: Login ─────────────────────────────────────────────
+
+### Expected: 200
+# @name loginCreator
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "creator1", "password": "Creator@123" }
+
+###
+
+### Expected: 200
+# @name loginBuyer
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "buyer1", "password": "Buyer@1234" }
+
+###
+
+### Expected: 200
+# @name loginAdmin
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "Admin@1234" }
+
+###
+
+# ── Step 2: Create asset ──────────────────────────────────────
+
+### Expected: 201
+# @name createAsset
+POST {{gateway}}/api/assets
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{
+  "title": "Premium Video Tutorial",
+  "type": "VIDEO",
+  "category": "Education",
+  "price": 0.00,
+  "fileName": "tutorial.mp4"
+}
+
+###
+
+# ── Step 3: Define rights ─────────────────────────────────────
+
+### Expected: 201
+# @name createRights
+POST {{gateway}}/api/rights
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{
+  "assetId": {{createAsset.response.body.id}},
+  "licenseType": "PERSONAL",
+  "price": 19.99,
+  "validityDays": 365,
+  "maxDownloads": 5
+}
+
+###
+
+# ── Step 4: Place orders ──────────────────────────────────────
+
+### Expected: 201 - BUYER places order (PENDING)
+# @name placeOrder
+POST {{gateway}}/api/orders
+Authorization: Bearer {{loginBuyer.response.body.token}}
+Content-Type: application/json
+
+{
+  "assetId": {{createAsset.response.body.id}},
+  "rightsTermsId": {{createRights.response.body.id}},
+  "amount": 19.99
+}
+
+###
+
+### Expected: 403 - CREATOR cannot place order
+POST {{gateway}}/api/orders
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{
+  "assetId": {{createAsset.response.body.id}},
+  "rightsTermsId": {{createRights.response.body.id}},
+  "amount": 19.99
+}
+
+###
+
+# ── Step 5: Confirm order (issues license via Feign) ──────────
+
+### Expected: 200 - Order confirmed, licenseId populated
+# @name confirmOrder
+POST {{gateway}}/api/orders/{{placeOrder.response.body.id}}/confirm
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### Expected: 400 - Cannot confirm already-confirmed order
+POST {{gateway}}/api/orders/{{placeOrder.response.body.id}}/confirm
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+# ── Step 6: View orders ───────────────────────────────────────
+
+### Expected: 200 - BUYER sees their own orders
+GET {{gateway}}/api/orders/my
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### Expected: 200 - ADMIN sees ALL orders
+GET {{gateway}}/api/orders
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+###
+
+### Expected: 403 - BUYER cannot access all orders
+GET {{gateway}}/api/orders
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+# ── Step 7: Cancel flow (place a new order and cancel it) ─────
+
+### Expected: 201 - Place another order
+# @name placeOrder2
+POST {{gateway}}/api/orders
+Authorization: Bearer {{loginBuyer.response.body.token}}
+Content-Type: application/json
+
+{
+  "assetId": {{createAsset.response.body.id}},
+  "rightsTermsId": {{createRights.response.body.id}},
+  "amount": 19.99
+}
+
+###
+
+### Expected: 204 - BUYER cancels PENDING order
+DELETE {{gateway}}/api/orders/{{placeOrder2.response.body.id}}
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### Expected: 400 - Cannot cancel already-cancelled order
+DELETE {{gateway}}/api/orders/{{placeOrder2.response.body.id}}
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+# ── Step 8: Verify license was issued ────────────────────────
+
+### Expected: 200 - BUYER can see their license (from rights-service)
+GET {{gateway}}/api/licenses/my
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+

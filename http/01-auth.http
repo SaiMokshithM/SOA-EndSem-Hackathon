@@ -1,0 +1,136 @@
+# ============================================================
+# 01-auth.http — Auth service tests
+# Prerequisites: eureka-server + auth-service + api-gateway running
+# All requests go through the gateway (8000).
+# ============================================================
+
+@gateway = http://localhost:8000
+
+# ── Register ─────────────────────────────────────────────────
+
+### Expected: 201 - Register new CREATOR
+POST {{gateway}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "creator1",
+  "email": "creator1@example.com",
+  "password": "Creator@123",
+  "role": "CREATOR"
+}
+
+###
+
+### Expected: 201 - Register new BUYER
+# @name registerBuyer
+POST {{gateway}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "buyer1",
+  "email": "buyer1@example.com",
+  "password": "Buyer@1234",
+  "role": "BUYER"
+}
+
+###
+
+### Expected: 400 - Cannot self-register as ADMIN
+POST {{gateway}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "hacker",
+  "email": "hacker@example.com",
+  "password": "Hacker@123",
+  "role": "ADMIN"
+}
+
+###
+
+### Expected: 400 - Duplicate username
+POST {{gateway}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "creator1",
+  "email": "other@example.com",
+  "password": "Test@1234",
+  "role": "CREATOR"
+}
+
+###
+
+# ── Login ─────────────────────────────────────────────────────
+
+### Expected: 200 - Login as CREATOR
+# @name loginCreator
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "creator1",
+  "password": "Creator@123"
+}
+
+###
+
+### Expected: 200 - Login as BUYER
+# @name loginBuyer
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "buyer1",
+  "password": "Buyer@1234"
+}
+
+###
+
+### Expected: 200 - Login as seeded ADMIN
+# @name loginAdmin
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "Admin@1234"
+}
+
+###
+
+### Expected: 401 - Wrong password
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "creator1",
+  "password": "wrongpassword"
+}
+
+###
+
+# ── Me ────────────────────────────────────────────────────────
+
+### Expected: 200 - Creator profile
+GET {{gateway}}/api/auth/me
+Authorization: Bearer {{loginCreator.response.body.token}}
+
+###
+
+### Expected: 200 - Buyer profile
+GET {{gateway}}/api/auth/me
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### Expected: 200 - Admin profile
+GET {{gateway}}/api/auth/me
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+###
+
+### Expected: 401 - No token
+GET {{gateway}}/api/auth/me
+
+###

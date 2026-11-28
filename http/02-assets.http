@@ -1,0 +1,153 @@
+﻿# ============================================================
+# 02-assets.http — Asset Catalog Service tests
+# Prerequisites: eureka-server, auth-service, asset-catalog-service, api-gateway
+# All requests go through the gateway (8000).
+# ============================================================
+
+@gateway = http://localhost:8000
+
+# ── Re-login to get fresh tokens ─────────────────────────────
+
+### Expected: 200 - Login as CREATOR
+# @name loginCreator
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "creator1",
+  "password": "Creator@123"
+}
+
+###
+
+### Expected: 200 - Login as BUYER
+# @name loginBuyer
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "buyer1",
+  "password": "Buyer@1234"
+}
+
+###
+
+### Expected: 200 - Login as ADMIN
+# @name loginAdmin
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "Admin@1234"
+}
+
+###
+
+# ── Create Assets ─────────────────────────────────────────────
+
+### Expected: 201 - Creator uploads first asset
+# @name createAsset1
+POST {{gateway}}/api/assets
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{
+  "title": "Sunset Landscape Photo",
+  "type": "IMAGE",
+  "category": "Photography",
+  "price": 29.99,
+  "fileName": "sunset_landscape.jpg"
+}
+
+###
+
+### Expected: 201 - Creator uploads second asset
+# @name createAsset2
+POST {{gateway}}/api/assets
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{
+  "title": "Jazz Background Music",
+  "type": "AUDIO",
+  "category": "Music",
+  "price": 9.99,
+  "fileName": "jazz_background.mp3"
+}
+
+###
+
+### Expected: 403 - BUYER cannot create asset (wrong role)
+POST {{gateway}}/api/assets
+Authorization: Bearer {{loginBuyer.response.body.token}}
+Content-Type: application/json
+
+{
+  "title": "Hacker Asset",
+  "type": "IMAGE",
+  "category": "Test",
+  "price": 0.00,
+  "fileName": "hack.jpg"
+}
+
+###
+
+# ── List & Get ────────────────────────────────────────────────
+
+### Expected: 200 - BUYER lists all assets
+GET {{gateway}}/api/assets
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### Expected: 200 - ADMIN gets asset by ID
+GET {{gateway}}/api/assets/{{createAsset1.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+###
+
+# ── Update ────────────────────────────────────────────────────
+
+### Expected: 200 - Owner updates their own asset
+PUT {{gateway}}/api/assets/{{createAsset1.response.body.id}}
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{
+  "price": 34.99,
+  "title": "Sunset Landscape Photo (Premium)"
+}
+
+###
+
+### Expected: 403 - ADMIN cannot update (not the owner)
+PUT {{gateway}}/api/assets/{{createAsset1.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "price": 1.00
+}
+
+###
+
+# ── Delete ────────────────────────────────────────────────────
+
+### Expected: 204 - Creator deletes own asset
+DELETE {{gateway}}/api/assets/{{createAsset2.response.body.id}}
+Authorization: Bearer {{loginCreator.response.body.token}}
+
+###
+
+### Expected: 204 - ADMIN deletes any asset
+DELETE {{gateway}}/api/assets/{{createAsset1.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+###
+
+### Expected: 401 - No token
+GET {{gateway}}/api/assets
+
+###
+

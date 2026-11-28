@@ -1,0 +1,25 @@
+﻿# ============================================================
+# 00-health.http — Eureka & Actuator health checks
+# Run this FIRST after starting eureka-server.
+# ============================================================
+
+@gateway = http://localhost:8000
+@eureka  = http://localhost:9000
+
+### Expected: 200 - Eureka dashboard HTML (service registry UI)
+GET {{eureka}}
+
+###
+
+### Expected: 200 - Eureka actuator health JSON
+GET {{eureka}}/actuator/health
+Accept: application/json
+
+###
+
+### Expected: 200 - Eureka apps API (JSON list of registered services)
+# After all services start you should see 6 apps listed here.
+GET {{eureka}}/eureka/apps
+Accept: application/json
+
+###

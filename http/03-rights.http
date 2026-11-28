@@ -1,0 +1,131 @@
+﻿# ============================================================
+# 03-rights.http — Rights & Licensing tests
+# Prerequisites: all services + gateway running
+# Run top-to-bottom in order — each section depends on previous.
+# ============================================================
+
+@gateway = http://localhost:8000
+
+# ── Step 1: Login ─────────────────────────────────────────────
+
+### Expected: 200
+# @name loginCreator
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "creator1", "password": "Creator@123" }
+
+###
+
+### Expected: 200
+# @name loginBuyer
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "buyer1", "password": "Buyer@1234" }
+
+###
+
+### Expected: 200
+# @name loginAdmin
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "Admin@1234" }
+
+###
+
+# ── Step 2: Create an asset (needed for rights) ───────────────
+
+### Expected: 201
+# @name createAsset
+POST {{gateway}}/api/assets
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{
+  "title": "Pro Photography Pack",
+  "type": "IMAGE",
+  "category": "Photography",
+  "price": 0.00,
+  "fileName": "photo_pack.zip"
+}
+
+###
+
+# ── Step 3: Define rights terms ───────────────────────────────
+
+### Expected: 201 - Creator defines PERSONAL license
+# @name createPersonalRights
+POST {{gateway}}/api/rights
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{
+  "assetId": {{createAsset.response.body.id}},
+  "licenseType": "PERSONAL",
+  "price": 9.99,
+  "validityDays": 365,
+  "maxDownloads": 3
+}
+
+###
+
+### Expected: 201 - Creator defines COMMERCIAL license
+# @name createCommercialRights
+POST {{gateway}}/api/rights
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{
+  "assetId": {{createAsset.response.body.id}},
+  "licenseType": "COMMERCIAL",
+  "price": 49.99,
+  "validityDays": 730,
+  "maxDownloads": 10
+}
+
+###
+
+### Expected: 403 - BUYER cannot define rights
+POST {{gateway}}/api/rights
+Authorization: Bearer {{loginBuyer.response.body.token}}
+Content-Type: application/json
+
+{
+  "assetId": {{createAsset.response.body.id}},
+  "licenseType": "PERSONAL",
+  "price": 0.01,
+  "validityDays": 1,
+  "maxDownloads": 1
+}
+
+###
+
+# ── Step 4: View rights ───────────────────────────────────────
+
+### Expected: 200 - Buyer browses available licenses for an asset
+GET {{gateway}}/api/rights/asset/{{createAsset.response.body.id}}
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### Expected: 200 - Get single rights record
+GET {{gateway}}/api/rights/{{createPersonalRights.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+###
+
+# ── Step 5: Buyer licenses (GET /my — will be empty until order-service issues one) ──
+
+### Expected: 200 - Empty list (no orders placed yet)
+GET {{gateway}}/api/licenses/my
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### Expected: 401 - No token
+GET {{gateway}}/api/licenses/my
+
+###
+

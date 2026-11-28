@@ -1,0 +1,128 @@
+﻿# ============================================================
+# 05-delivery.http — Delivery Service end-to-end test
+# Full happy path: login → asset → rights → order → confirm → link → download
+# ============================================================
+
+@gateway = http://localhost:8000
+
+# ── Step 1: Login ─────────────────────────────────────────────
+
+### Expected: 200
+# @name loginCreator
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+{ "username": "creator1", "password": "Creator@123" }
+
+###
+
+### Expected: 200
+# @name loginBuyer
+POST {{gateway}}/api/auth/login
+Content-Type: application/json
+{ "username": "buyer1", "password": "Buyer@1234" }
+
+###
+
+# ── Step 2: Create asset ──────────────────────────────────────
+
+### Expected: 201
+# @name asset
+POST {{gateway}}/api/assets
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{
+  "title": "Exclusive Design Bundle",
+  "type": "DOCUMENT",
+  "category": "Design",
+  "price": 0.00,
+  "fileName": "design_bundle.zip"
+}
+
+###
+
+# ── Step 3: Define rights ─────────────────────────────────────
+
+### Expected: 201
+# @name rights
+POST {{gateway}}/api/rights
+Authorization: Bearer {{loginCreator.response.body.token}}
+Content-Type: application/json
+
+{
+  "assetId":      {{asset.response.body.id}},
+  "licenseType":  "COMMERCIAL",
+  "price":        39.99,
+  "validityDays": 180,
+  "maxDownloads": 3
+}
+
+###
+
+# ── Step 4: Place and confirm order ──────────────────────────
+
+### Expected: 201 - PENDING
+# @name order
+POST {{gateway}}/api/orders
+Authorization: Bearer {{loginBuyer.response.body.token}}
+Content-Type: application/json
+
+{
+  "assetId":      {{asset.response.body.id}},
+  "rightsTermsId": {{rights.response.body.id}},
+  "amount":       39.99
+}
+
+###
+
+### Expected: 200 - CONFIRMED, licenseId is populated
+# @name confirmed
+POST {{gateway}}/api/orders/{{order.response.body.id}}/confirm
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+# ── Step 5: Generate download link ─────────────────────────────
+
+### Expected: 200 - Returns downloadUrl with signed token
+# @name linkResponse
+GET {{gateway}}/api/delivery/{{confirmed.response.body.licenseId}}/link
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### Expected: 403 - BUYER cannot get a link for someone else's license
+GET {{gateway}}/api/delivery/999/link
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+# ── Step 6: Download the asset ────────────────────────────────
+
+# NOTE: Copy the token value from the linkResponse above and paste below.
+# The token is: linkResponse.response.body.downloadUrl split by "?token="
+# REST Client does not support extracting substrings from URLs, so paste manually.
+
+### Expected: 200 - Returns mock file content (octet-stream)
+# Replace <PASTE_TOKEN_HERE> with actual token from linkResponse above
+GET {{gateway}}/api/delivery/download?token=<PASTE_TOKEN_HERE>
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+# ── Step 7: Verify audit log (H2 console) ────────────────────
+# Open http://localhost:8005/h2-console
+# JDBC URL: jdbc:h2:mem:deliverydb
+# Query: SELECT * FROM download_audit_log
+
+### Expected: 200 - License state after downloads
+GET {{gateway}}/api/licenses/my
+Authorization: Bearer {{loginBuyer.response.body.token}}
+
+###
+
+### Expected: 401 - No token
+GET {{gateway}}/api/delivery/1/link
+
+###
+

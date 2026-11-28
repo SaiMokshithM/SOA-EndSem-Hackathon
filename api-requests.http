@@ -1,0 +1,148 @@
+### ==============================================================================
+### Digital Asset Marketplace — REST Client API Requests (.http format)
+### Works directly in VS Code REST Client, IntelliJ HTTP Client, and STS/Eclipse
+### ==============================================================================
+
+@baseUrl = http://localhost:8000
+@adminToken = dev-admin-token
+@authToken = YOUR_JWT_TOKEN_HERE
+
+### ------------------------------------------------------------------------------
+### 1. AUTHENTICATION & LOGIN (Get JWT Token)
+### ------------------------------------------------------------------------------
+
+### Login as Admin to get Admin Token
+# @name adminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "Admin@1234"
+}
+
+### Register a new Creator
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "alice_creator",
+  "email": "alice@example.com",
+  "password": "Password@123",
+  "role": "CREATOR"
+}
+
+### Login as Creator
+# @name creatorLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "alice_creator",
+  "password": "Password@123"
+}
+
+### Get All Users (GET)
+GET {{baseUrl}}/api/auth/users
+Authorization: Bearer {{adminLogin.response.body.token}}
+
+
+### ------------------------------------------------------------------------------
+### 2. USER OPERATIONS (PUT & DELETE)
+### ------------------------------------------------------------------------------
+
+### PUT: Update User Profile (Email / Password)
+PUT {{baseUrl}}/api/auth/users/2
+Authorization: Bearer {{adminLogin.response.body.token}}
+Content-Type: application/json
+
+{
+  "email": "alice_updated@example.com",
+  "password": "NewPassword@1234"
+}
+
+### DELETE: Delete a User Account
+DELETE {{baseUrl}}/api/auth/users/2
+Authorization: Bearer {{adminLogin.response.body.token}}
+
+
+### ------------------------------------------------------------------------------
+### 3. ASSET OPERATIONS (POST, GET, PUT, DELETE)
+### ------------------------------------------------------------------------------
+
+### POST: Creator Creates a New Asset
+# @name createAsset
+POST {{baseUrl}}/api/assets
+Authorization: Bearer {{creatorLogin.response.body.token}}
+Content-Type: application/json
+
+{
+  "title": "3D Cyber Vehicle Model",
+  "description": "High-poly futuristic vehicle with 4K PBR textures",
+  "price": 29.99,
+  "category": "3D_MODELS",
+  "fileUrl": "https://storage.marketplace.com/models/cyber-car.obj"
+}
+
+### GET: List All Assets (Public)
+GET {{baseUrl}}/api/assets
+
+### GET: Get Single Asset by ID
+GET {{baseUrl}}/api/assets/1
+
+### PUT: Update Asset (Title, Price, Description)
+PUT {{baseUrl}}/api/assets/1
+Authorization: Bearer {{creatorLogin.response.body.token}}
+Content-Type: application/json
+
+{
+  "title": "3D Cyber Vehicle Model v2 (Enhanced)",
+  "description": "Updated high-poly futuristic vehicle with interior detailing",
+  "price": 39.99,
+  "category": "3D_MODELS",
+  "fileUrl": "https://storage.marketplace.com/models/cyber-car-v2.obj"
+}
+
+### DELETE: Delete an Asset
+DELETE {{baseUrl}}/api/assets/1
+Authorization: Bearer {{creatorLogin.response.body.token}}
+
+
+### ------------------------------------------------------------------------------
+### 4. ORDER OPERATIONS (POST, GET, DELETE)
+### ------------------------------------------------------------------------------
+
+### Register a Buyer
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "bob_buyer",
+  "email": "bob@example.com",
+  "password": "Password@123",
+  "role": "BUYER"
+}
+
+### Login as Buyer
+# @name buyerLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "bob_buyer",
+  "password": "Password@123"
+}
+
+### POST: Buyer Creates an Order (PENDING)
+# @name createOrder
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{buyerLogin.response.body.token}}
+Content-Type: application/json
+
+{
+  "assetId": 1
+}
+
+### DELETE: Buyer Cancels a Pending Order
+DELETE {{baseUrl}}/api/orders/1
+Authorization: Bearer {{buyerLogin.response.body.token}}
