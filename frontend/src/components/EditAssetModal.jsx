@@ -20,10 +20,13 @@ export default function EditAssetModal({ asset, onClose, onUpdated }) {
 
   const submit = async (e) => {
     e.preventDefault()
+    if (!form.title || !form.price || !form.fileName) {
+      return toast.error('Title, price, and file name are required')
+    }
     setLoading(true)
     try {
       await assetsApi.update(asset.id, { ...form, price: parseFloat(form.price) })
-      toast.success('Asset updated!')
+      toast.success('Asset updated successfully!')
       onUpdated?.()
       onClose()
     } catch (err) {
@@ -50,7 +53,7 @@ export default function EditAssetModal({ asset, onClose, onUpdated }) {
 
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">Title</label>
+            <label className="block text-xs font-medium text-slate-400 mb-1.5">Title *</label>
             <input className="input-field w-full" value={form.title} onChange={set('title')} required />
           </div>
           <div>
@@ -59,8 +62,8 @@ export default function EditAssetModal({ asset, onClose, onUpdated }) {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1.5">Price (USD)</label>
-              <input className="input-field w-full" type="number" min="0" step="0.01" value={form.price} onChange={set('price')} required />
+              <label className="block text-xs font-medium text-slate-400 mb-1.5">Price (USD) *</label>
+              <input className="input-field w-full" type="number" min="0.01" step="0.01" value={form.price} onChange={set('price')} required />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-1.5">Category</label>
@@ -70,8 +73,8 @@ export default function EditAssetModal({ asset, onClose, onUpdated }) {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">File Name</label>
-            <input className="input-field w-full" value={form.fileName} onChange={set('fileName')} />
+            <label className="block text-xs font-medium text-slate-400 mb-1.5">File Name *</label>
+            <input className="input-field w-full" value={form.fileName} onChange={set('fileName')} required />
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-400 mb-1.5">File URL</label>

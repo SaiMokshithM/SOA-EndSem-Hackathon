@@ -3,8 +3,9 @@ import { assetsApi } from '../api/client'
 import AssetCard from '../components/AssetCard'
 import CreateAssetModal from '../components/CreateAssetModal'
 import EditAssetModal from '../components/EditAssetModal'
+import ViewAssetModal from '../components/ViewAssetModal'
 import LoadingSpinner from '../components/LoadingSpinner'
-import { Plus, Paintbrush } from 'lucide-react'
+import { Plus, Paintbrush, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 export default function CreatorStudioPage() {
@@ -12,6 +13,7 @@ export default function CreatorStudioPage() {
   const [loading, setLoading] = useState(true)
   const [createOpen, setCreateOpen] = useState(false)
   const [editAsset, setEditAsset] = useState(null)
+  const [viewAsset, setViewAsset] = useState(null)
 
   const load = async () => {
     setLoading(true)
@@ -31,10 +33,10 @@ export default function CreatorStudioPage() {
     if (!confirm(`Delete "${asset.title}"? This cannot be undone.`)) return
     try {
       await assetsApi.delete(asset.id)
-      toast.success('Asset deleted')
+      toast.success('Asset deleted successfully!')
       load()
     } catch {
-      toast.error('Failed to delete')
+      toast.error('Failed to delete asset')
     }
   }
 
@@ -51,10 +53,19 @@ export default function CreatorStudioPage() {
             <p className="text-slate-400 text-sm">{assets.length} published assets</p>
           </div>
         </div>
-        <button onClick={() => setCreateOpen(true)} className="btn-primary flex items-center gap-2 self-start sm:self-auto">
-          <Plus className="h-4 w-4" />
-          New Asset
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            onClick={load}
+            className="btn-secondary p-2.5 rounded-xl text-slate-400 hover:text-white"
+            title="Refresh assets"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+          <button onClick={() => setCreateOpen(true)} className="btn-primary flex items-center gap-2">
+            <Plus className="h-4 w-4" />
+            New Asset
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -65,7 +76,7 @@ export default function CreatorStudioPage() {
         <div className="text-center py-24 glass rounded-2xl border border-slate-700/50">
           <p className="text-5xl mb-4">🎨</p>
           <p className="text-white font-semibold text-lg">No assets yet</p>
-          <p className="text-slate-400 text-sm mt-1 mb-6">Start creating and selling digital assets</p>
+          <p className="text-slate-400 text-sm mt-1 mb-6">Start creating and monetizing your digital creations</p>
           <button onClick={() => setCreateOpen(true)} className="btn-primary inline-flex items-center gap-2">
             <Plus className="h-4 w-4" />
             Create Your First Asset
@@ -77,6 +88,7 @@ export default function CreatorStudioPage() {
             <AssetCard
               key={asset.id}
               asset={asset}
+              onView={setViewAsset}
               onEdit={setEditAsset}
               onDelete={handleDelete}
             />
@@ -84,8 +96,17 @@ export default function CreatorStudioPage() {
         </div>
       )}
 
+      {/* Modals */}
       {createOpen && <CreateAssetModal onClose={() => setCreateOpen(false)} onCreated={load} />}
       {editAsset && <EditAssetModal asset={editAsset} onClose={() => setEditAsset(null)} onUpdated={load} />}
+      {viewAsset && (
+        <ViewAssetModal
+          asset={viewAsset}
+          onClose={() => setViewAsset(null)}
+          onEdit={setEditAsset}
+          onDelete={handleDelete}
+        />
+      )}
     </div>
   )
 }

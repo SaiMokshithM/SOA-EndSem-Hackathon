@@ -15,7 +15,9 @@ export default function CreateAssetModal({ onClose, onCreated }) {
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!form.title || !form.price) return toast.error('Title and price are required')
+    if (!form.title || !form.price || !form.fileName) {
+      return toast.error('Title, price, and file name are required')
+    }
     setLoading(true)
     try {
       await assetsApi.create({ ...form, price: parseFloat(form.price) })
@@ -47,16 +49,16 @@ export default function CreateAssetModal({ onClose, onCreated }) {
         <form onSubmit={submit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-400 mb-1.5">Title *</label>
-            <input className="input-field w-full" placeholder="My Digital Asset" value={form.title} onChange={set('title')} required />
+            <input className="input-field w-full" placeholder="e.g. Cyberpunk 3D Character Pack" value={form.title} onChange={set('title')} required />
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-400 mb-1.5">Description</label>
-            <textarea className="input-field w-full h-24 resize-none" placeholder="Describe your asset..." value={form.description} onChange={set('description')} />
+            <textarea className="input-field w-full h-24 resize-none" placeholder="Describe the asset, formats included, resolution, etc..." value={form.description} onChange={set('description')} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-1.5">Price (USD) *</label>
-              <input className="input-field w-full" type="number" min="0" step="0.01" placeholder="9.99" value={form.price} onChange={set('price')} required />
+              <input className="input-field w-full" type="number" min="0.01" step="0.01" placeholder="19.99" value={form.price} onChange={set('price')} required />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-1.5">Category</label>
@@ -66,12 +68,12 @@ export default function CreateAssetModal({ onClose, onCreated }) {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">File Name</label>
-            <input className="input-field w-full" placeholder="asset-file.zip" value={form.fileName} onChange={set('fileName')} />
+            <label className="block text-xs font-medium text-slate-400 mb-1.5">File Name *</label>
+            <input className="input-field w-full" placeholder="e.g. cyberpunk-models.zip" value={form.fileName} onChange={set('fileName')} required />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">File URL</label>
-            <input className="input-field w-full" placeholder="https://..." value={form.fileUrl} onChange={set('fileUrl')} />
+            <label className="block text-xs font-medium text-slate-400 mb-1.5">File URL (Optional)</label>
+            <input className="input-field w-full" placeholder="https://storage.googleapis.com/... or leave blank" value={form.fileUrl} onChange={set('fileUrl')} />
           </div>
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose} className="btn-secondary flex-1">Cancel</button>
