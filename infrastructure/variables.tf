@@ -17,7 +17,7 @@ variable "project_name" {
 variable "ec2_instance_type" {
   description = "EC2 instance type"
   type        = string
-  default     = "t3.medium"   # 2 vCPU, 4GB RAM – enough for 8 containers
+  default     = "t2.micro"   # Free tier eligible
 }
 
 variable "ec2_ami" {

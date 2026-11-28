@@ -34,5 +34,5 @@ output "eureka_dashboard" {
 
 output "ssh_command" {
   description = "SSH command to connect to EC2"
-  value       = "ssh -i ~/.ssh/id_rsa ubuntu@${aws_instance.app.public_ip}"
+  value       = "ssh -i C:/Users/saimo/.ssh/id_rsa ubuntu@${aws_instance.app.public_ip}"
 }

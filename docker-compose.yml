@@ -21,9 +21,11 @@ services:
       - "9000:9000"
     environment:
       - SERVER_PORT=9000
+      - JAVA_OPTS=-Xmx128m -Xms64m
     networks:
       - marketplace-net
     restart: unless-stopped
+    mem_limit: 200m
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:9000/actuator/health"]
       interval: 30s
@@ -42,6 +44,8 @@ services:
       - SERVER_PORT=8000
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:9000/eureka/
       - JWT_SECRET=${JWT_SECRET}
+      - JAVA_OPTS=-Xmx128m -Xms64m
+    mem_limit: 200m
     depends_on:
       eureka-server:
         condition: service_healthy
