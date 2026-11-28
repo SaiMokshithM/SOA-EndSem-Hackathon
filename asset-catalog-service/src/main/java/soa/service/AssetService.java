@@ -67,6 +67,11 @@ public class AssetService {
         return toResponse(assetRepo.save(asset));
     }
 
+    /** Delete asset (owner only) */
+    public void delete(Long id, Long creatorId) {
+        delete(id, creatorId, "");
+    }
+
     /** Delete asset (owner or ADMIN) */
     public void delete(Long id, Long userId, String roles) {
         Asset asset = findAsset(id);
