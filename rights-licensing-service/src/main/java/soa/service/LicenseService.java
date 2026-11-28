@@ -36,23 +36,44 @@ public class LicenseService {
 
     /**
      * Called by order-service via POST /internal/licenses/issue after payment.
-     * If rightsTermsId is null, uses defaults: 365 days validity, 10 max downloads.
+     * If rightsTermsId is null, finds or creates default terms so rights_terms_id is never null.
      */
     public LicenseResponse issueLicense(IssueLicenseRequest req) {
         int validityDays = 365; // default: 1 year
         int maxDownloads = 10;  // default: 10 downloads
+        Long termsId = req.rightsTermsId();
 
-        // Only look up RightsTerms if rightsTermsId is provided
-        if (req.rightsTermsId() != null) {
-            RightsTerms terms = rightsTermsRepository.findById(req.rightsTermsId())
+        // If rightsTermsId is provided, look it up
+        if (termsId != null) {
+            RightsTerms terms = rightsTermsRepository.findById(termsId)
                     .orElseThrow(() -> new RightsException(
                             "Rights terms not found: " + req.rightsTermsId(), HttpStatus.NOT_FOUND));
             validityDays = terms.getValidityDays();
             maxDownloads = terms.getMaxDownloads();
+        } else {
+            // If rightsTermsId is null, use existing terms for the asset or create standard default terms
+            List<RightsTerms> existing = rightsTermsRepository.findByAssetId(req.assetId());
+            if (existing != null && !existing.isEmpty()) {
+                RightsTerms terms = existing.get(0);
+                termsId = terms.getId();
+                validityDays = terms.getValidityDays();
+                maxDownloads = terms.getMaxDownloads();
+            } else {
+                RightsTerms defaultTerms = new RightsTerms();
+                defaultTerms.setAssetId(req.assetId());
+                defaultTerms.setCreatorId(1L);
+                defaultTerms.setLicenseType("STANDARD");
+                defaultTerms.setPrice(java.math.BigDecimal.ZERO);
+                defaultTerms.setValidityDays(validityDays);
+                defaultTerms.setMaxDownloads(maxDownloads);
+                defaultTerms.setCreatedAt(LocalDateTime.now());
+                RightsTerms saved = rightsTermsRepository.save(defaultTerms);
+                termsId = (saved != null && saved.getId() != null) ? saved.getId() : 1L;
+            }
         }
 
         License license = new License();
-        license.setRightsTermsId(req.rightsTermsId());
+        license.setRightsTermsId(termsId);
         license.setAssetId(req.assetId());
         license.setBuyerId(req.buyerId());
         license.setStatus("ACTIVE");
