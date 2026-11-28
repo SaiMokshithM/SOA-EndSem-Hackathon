@@ -40,13 +40,13 @@ public class RightsController {
     @GetMapping("/asset/{assetId}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<RightsTermsResponse>> getRightsByAsset(
-            @PathVariable Long assetId) {
+            @PathVariable("assetId") Long assetId) {
         return ResponseEntity.ok(rightsService.getRightsByAsset(assetId));
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<RightsTermsResponse> getById(@PathVariable Long id) {
+    public ResponseEntity<RightsTermsResponse> getById(@PathVariable("id") Long id) {
         return ResponseEntity.ok(rightsService.getById(id));
     }
 }

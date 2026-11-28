@@ -302,7 +302,7 @@ export default function AdminPage() {
                   value={createForm.password}
                   onChange={e => setCreateForm(f => ({ ...f, password: e.target.value }))}
                   required
-                  minLength={6}
+                  minLength={8}
                 />
               </div>
 

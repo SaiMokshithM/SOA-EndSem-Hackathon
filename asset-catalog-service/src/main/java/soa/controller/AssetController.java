@@ -44,7 +44,7 @@ public class AssetController {
 
     /** GET /api/assets/{id} — Get single asset */
     @GetMapping("/{id}")
-    public ResponseEntity<AssetResponse> getById(@PathVariable Long id) {
+    public ResponseEntity<AssetResponse> getById(@PathVariable("id") Long id) {
         return ResponseEntity.ok(assetService.getById(id));
     }
 
@@ -63,7 +63,7 @@ public class AssetController {
     /** PUT /api/assets/{id} — Update asset (CREATOR only, own asset) */
     @PutMapping("/{id}")
     public ResponseEntity<AssetResponse> update(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @Valid @RequestBody AssetRequest req,
             @RequestHeader("X-User-Id") Long creatorId,
             @RequestHeader("X-User-Roles") String roles) {
@@ -77,7 +77,7 @@ public class AssetController {
     /** DELETE /api/assets/{id} — Delete asset (CREATOR or ADMIN) */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestHeader("X-User-Id") Long userId,
             @RequestHeader("X-User-Roles") String roles) {
 

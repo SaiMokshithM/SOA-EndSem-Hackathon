@@ -14,7 +14,7 @@ export default function RegisterPage() {
 
   const submit = async (e) => {
     e.preventDefault()
-    if (form.password.length < 6) return toast.error('Password must be at least 6 characters')
+    if (form.password.length < 8) return toast.error('Password must be at least 8 characters')
     setLoading(true)
     try {
       await register(form)
@@ -64,7 +64,7 @@ export default function RegisterPage() {
               <label className="block text-xs font-medium text-slate-400 mb-1.5">Password</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
-                <input className="input-field w-full pl-10" type="password" placeholder="••••••••" value={form.password} onChange={set('password')} required minLength={6} />
+                <input className="input-field w-full pl-10" type="password" placeholder="••••••••" value={form.password} onChange={set('password')} required minLength={8} />
               </div>
             </div>
             <div>

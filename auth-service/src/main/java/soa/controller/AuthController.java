@@ -38,7 +38,7 @@ public class AuthController {
 
     @PutMapping("/users/{id}")
     public ResponseEntity<UserResponse> updateUser(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @Valid @RequestBody UpdateUserRequest request,
             Authentication authentication) {
         return ResponseEntity.ok(authService.updateUser(id, request, authentication));
@@ -46,7 +46,7 @@ public class AuthController {
 
     @DeleteMapping("/users/{id}")
     public ResponseEntity<Void> deleteUser(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             Authentication authentication) {
         authService.deleteUser(id, authentication);
         return ResponseEntity.noContent().build();
