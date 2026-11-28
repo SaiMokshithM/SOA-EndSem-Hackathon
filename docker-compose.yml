@@ -1,0 +1,175 @@
+version: "3.9"
+
+# ============================================================
+#  Digital Asset Marketplace – Docker Compose (AWS EC2 + RDS)
+#  RDS endpoint is injected via .env file (DB_HOST variable)
+# ============================================================
+
+networks:
+  marketplace-net:
+    driver: bridge
+
+services:
+
+  # ── 1. Eureka Service Registry ──────────────────────────────
+  eureka-server:
+    image: ${DOCKER_USERNAME}/eureka-server:latest
+    build:
+      context: ./eureka-server
+    container_name: eureka-server
+    ports:
+      - "9000:9000"
+    environment:
+      - SERVER_PORT=9000
+    networks:
+      - marketplace-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9000/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # ── 2. API Gateway ──────────────────────────────────────────
+  api-gateway:
+    image: ${DOCKER_USERNAME}/api-gateway:latest
+    build:
+      context: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - SERVER_PORT=8000
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:9000/eureka/
+      - JWT_SECRET=${JWT_SECRET}
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - marketplace-net
+    restart: unless-stopped
+
+  # ── 3. Auth Service ─────────────────────────────────────────
+  auth-service:
+    image: ${DOCKER_USERNAME}/auth-service:latest
+    build:
+      context: ./auth-service
+    container_name: auth-service
+    ports:
+      - "8001:8001"
+    environment:
+      - SERVER_PORT=8001
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://${DB_HOST}:5432/authdb
+      - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:9000/eureka/
+      - JWT_SECRET=${JWT_SECRET}
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - marketplace-net
+    restart: unless-stopped
+
+  # ── 4. Asset Catalog Service ────────────────────────────────
+  asset-catalog-service:
+    image: ${DOCKER_USERNAME}/asset-catalog-service:latest
+    build:
+      context: ./asset-catalog-service
+    container_name: asset-catalog-service
+    ports:
+      - "8002:8002"
+    environment:
+      - SERVER_PORT=8002
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://${DB_HOST}:5432/assetdb
+      - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:9000/eureka/
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - marketplace-net
+    restart: unless-stopped
+
+  # ── 5. Rights & Licensing Service ───────────────────────────
+  rights-licensing-service:
+    image: ${DOCKER_USERNAME}/rights-licensing-service:latest
+    build:
+      context: ./rights-licensing-service
+    container_name: rights-licensing-service
+    ports:
+      - "8003:8003"
+    environment:
+      - SERVER_PORT=8003
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://${DB_HOST}:5432/rightsdb
+      - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:9000/eureka/
+      - HMAC_SECRET=${HMAC_SECRET}
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - marketplace-net
+    restart: unless-stopped
+
+  # ── 6. Order Service ────────────────────────────────────────
+  order-service:
+    image: ${DOCKER_USERNAME}/order-service:latest
+    build:
+      context: ./order-service
+    container_name: order-service
+    ports:
+      - "8004:8004"
+    environment:
+      - SERVER_PORT=8004
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://${DB_HOST}:5432/orderdb
+      - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:9000/eureka/
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - marketplace-net
+    restart: unless-stopped
+
+  # ── 7. Delivery Service ─────────────────────────────────────
+  delivery-service:
+    image: ${DOCKER_USERNAME}/delivery-service:latest
+    build:
+      context: ./delivery-service
+    container_name: delivery-service
+    ports:
+      - "8005:8005"
+    environment:
+      - SERVER_PORT=8005
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:9000/eureka/
+      - HMAC_SECRET=${HMAC_SECRET}
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - marketplace-net
+    restart: unless-stopped
+
+  # ── 8. Frontend (React + Nginx) ─────────────────────────────
+  frontend:
+    image: ${DOCKER_USERNAME}/frontend:latest
+    build:
+      context: ./frontend
+      args:
+        - VITE_API_BASE_URL=http://${EC2_PUBLIC_IP}:8000
+    container_name: frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - marketplace-net
+    restart: unless-stopped

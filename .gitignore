@@ -1,25 +1,30 @@
-target/
-**/target/
-*.class
-**/*.class
-.settings/
+# STS4 / Eclipse workspace metadata
+.metadata/
 **/.settings/
-.project
-**/.project
-.classpath
 **/.classpath
-.factorypath
+**/.project
 **/.factorypath
+
+# Terraform state and sensitive files
+infrastructure/.terraform/
+infrastructure/.terraform.lock.hcl
+infrastructure/terraform.tfstate
+infrastructure/terraform.tfstate.backup
+infrastructure/terraform.tfvars
+
+# Environment files
+.env
+frontend/.env
+
+# Build artifacts
+**/target/
+**/node_modules/
+frontend/dist/
+
+# IDE
 .idea/
-**/.idea/
 *.iml
-**/*.iml
+.vscode/
+
+# Logs
 *.log
-**/*.log
-/.metadata/
-**/.metadata/
-bin/
-**/bin/
-.DS_Store
-Thumbs.db
-*.tmp
