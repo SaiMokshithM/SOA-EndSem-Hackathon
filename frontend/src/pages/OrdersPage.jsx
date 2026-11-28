@@ -34,9 +34,9 @@ export default function OrdersPage() {
   useEffect(() => { load() }, [])
 
   const handleConfirm = async (order) => {
-    setConfirming(order.orderId)
+    setConfirming(order.id)
     try {
-      await ordersApi.confirm(order.orderId)
+      await ordersApi.confirm(order.id)
       toast.success('Order confirmed! License issued via Rights Service.')
       load()
     } catch (err) {
@@ -49,7 +49,7 @@ export default function OrdersPage() {
   const handleCancel = async (order) => {
     if (!confirm('Cancel this order?')) return
     try {
-      await ordersApi.cancel(order.orderId)
+      await ordersApi.cancel(order.id)
       toast.success('Order cancelled successfully')
       load()
     } catch (err) {
@@ -111,8 +111,8 @@ export default function OrdersPage() {
                   const cfg = statusConfig[order.status] || statusConfig.PENDING
                   const StatusIcon = cfg.icon
                   return (
-                    <tr key={order.orderId} className="hover:bg-slate-800/30 transition-colors">
-                      <td className="px-6 py-4 font-mono text-xs text-brand-300">#{order.orderId?.slice(0, 8)}...</td>
+                    <tr key={order.id} className="hover:bg-slate-800/30 transition-colors">
+                      <td className="px-6 py-4 font-mono text-xs text-brand-300">#{order.id}</td>
                       <td className="px-6 py-4 text-sm text-white font-medium">Asset #{order.assetId}</td>
                       {isAdmin() && <td className="px-6 py-4 text-xs font-mono text-slate-400">User #{order.buyerId}</td>}
                       <td className="px-6 py-4 text-sm font-semibold text-brand-400">${Number(order.amount || 0).toFixed(2)}</td>
@@ -131,10 +131,10 @@ export default function OrdersPage() {
                             <>
                               <button
                                 onClick={() => handleConfirm(order)}
-                                disabled={confirming === order.orderId}
+                                disabled={confirming === order.id}
                                 className="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 text-xs font-medium transition-colors border border-emerald-500/30 disabled:opacity-50"
                               >
-                                {confirming === order.orderId ? 'Confirming...' : 'Confirm Order'}
+                                {confirming === order.id ? 'Confirming...' : 'Confirm Order'}
                               </button>
                               <button
                                 onClick={() => handleCancel(order)}

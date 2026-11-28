@@ -237,14 +237,14 @@ export default function DashboardPage() {
             ) : (
               <div className="space-y-2">
                 {recentOrders.map(o => (
-                  <div key={o.orderId} className="flex items-center justify-between p-3 rounded-xl bg-slate-900/40 border border-slate-800 text-sm">
+                  <div key={o.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-900/40 border border-slate-800 text-sm">
                     <div className="flex items-center gap-3">
                       <div className="p-2 rounded-lg bg-slate-800">
                         <ShoppingCart className="h-4 w-4 text-brand-400" />
                       </div>
                       <div>
                         <p className="font-medium text-white">Asset #{o.assetId}</p>
-                        <p className="text-xs text-slate-500 font-mono">Order #{o.orderId?.slice(0, 8)}</p>
+                        <p className="text-xs text-slate-500 font-mono">Order #{o.id}</p>
                       </div>
                     </div>
                     <div className="text-right">
@@ -324,10 +324,10 @@ export default function DashboardPage() {
             ) : (
               <div className="space-y-2">
                 {recentOrders.map(o => (
-                  <div key={o.orderId} className="flex items-center justify-between p-3 rounded-xl bg-slate-900/40 border border-slate-800 text-sm">
+                  <div key={o.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-900/40 border border-slate-800 text-sm">
                     <div>
                       <p className="font-medium text-white">Asset #{o.assetId}</p>
-                      <p className="text-xs text-slate-500 font-mono">#{o.orderId?.slice(0, 8)}</p>
+                      <p className="text-xs text-slate-500 font-mono">#{o.id}</p>
                     </div>
                     <div className="text-right">
                       <p className="font-semibold text-brand-400">${Number(o.amount || 0).toFixed(2)}</p>
