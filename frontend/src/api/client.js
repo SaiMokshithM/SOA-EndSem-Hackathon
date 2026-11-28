@@ -20,10 +20,15 @@ api.interceptors.request.use(
 )
 
 // Response interceptor — handle 401
+// IMPORTANT: Do NOT redirect on 401 for login/register requests —
+// that causes an infinite redirect loop and "just refreshes" the page.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const url = error.config?.url || ''
+    const isAuthEndpoint = url.includes('/api/auth/login') || url.includes('/api/auth/register')
+    if (error.response?.status === 401 && !isAuthEndpoint) {
+      // Only force-logout for 401s on protected routes, not on the login call itself
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       window.location.href = '/login'
