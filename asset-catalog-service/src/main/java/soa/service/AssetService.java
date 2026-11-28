@@ -67,10 +67,11 @@ public class AssetService {
         return toResponse(assetRepo.save(asset));
     }
 
-    /** Delete asset (owner only) */
-    public void delete(Long id, Long creatorId) {
+    /** Delete asset (owner or ADMIN) */
+    public void delete(Long id, Long userId, String roles) {
         Asset asset = findAsset(id);
-        if (!asset.getCreatorId().equals(creatorId)) {
+        boolean isAdmin = roles != null && roles.contains("ADMIN");
+        if (!isAdmin && !asset.getCreatorId().equals(userId)) {
             throw new AssetException("You can only delete your own assets");
         }
         assetRepo.delete(asset);

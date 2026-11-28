@@ -84,7 +84,7 @@ public class AssetController {
         if (!roles.contains("CREATOR") && !roles.contains("ADMIN")) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-        assetService.delete(id, userId);
+        assetService.delete(id, userId, roles);
         return ResponseEntity.noContent().build();
     }
 }
